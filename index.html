@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gửi lời nhắn</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle at top, #261433 0%, #0e0b16 60%, #08070c 100%);
+      color: #ebe6ef;
+      font-family: 'Quicksand', sans-serif;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 430px;
+      background: rgba(29, 22, 38, 0.88);
+      border: 1px solid rgba(255, 143, 163, 0.18);
+      border-radius: 26px;
+      padding: 32px 26px;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(12px);
+      transition: all 0.3s ease;
+    }
+
+    .card h1 {
+      font-family: 'Fredoka', sans-serif;
+      color: #ff8fa3;
+      font-size: 28px;
+      margin-bottom: 18px;
+      letter-spacing: 0.3px;
+    }
+
+    .message {
+      font-size: 16px;
+      line-height: 1.78;
+      color: #e2dce6;
+      white-space: pre-wrap;
+      min-height: 140px;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1.15em;
+      background: #fff;
+      vertical-align: middle;
+      margin-left: 2px;
+      animation: blink 0.8s infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .btn-primary {
+      display: block;
+      width: 100%;
+      max-width: 210px;
+      margin: 26px auto 0;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ff758f, #ff5c7c);
+      color: #fff;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(255, 92, 124, 0.35);
+      transition: transform 0.15s ease, opacity 0.2s;
+    }
+    .btn-primary:active { transform: scale(0.97); }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 143, 163, 0.35);
+      background: rgba(255, 143, 163, 0.12);
+      color: #ffb3c1;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-secondary:hover { background: rgba(255, 143, 163, 0.22); }
+
+    /* Các nút nổi trên màn hình xem thiệp */
+    .music-btn {
+      position: fixed;
+      bottom: 22px;
+      left: 20px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: rgba(40, 36, 48, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+      z-index: 10;
+    }
+
+    .top-qr-btn {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: rgba(40, 36, 48, 0.92);
+      border: 1px solid rgba(255, 143, 163, 0.25);
+      color: #ffb3c1;
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      z-index: 10;
+    }
+
+    /* Giao diện tạo thiệp */
+    .creator label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #cbbdd6;
+      margin-bottom: 6px;
+    }
+    .creator input, .creator textarea {
+      width: 100%;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border-radius: 13px;
+      border: 1px solid #3c314a;
+      background: #14101c;
+      color: #fff;
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+    .creator input:focus, .creator textarea:focus {
+      border-color: #ff8fa3;
+    }
+
+    /* Khu vực hiển thị Link & QR */
+    .result-area {
+      display: none;
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: center;
+    }
+    .link-box {
+      padding: 11px 13px;
+      background: #130f1a;
+      border: 1px dashed rgba(255, 143, 163, 0.5);
+      border-radius: 12px;
+      word-break: break-all;
+      font-size: 12.5px;
+      color: #ffb3c1;
+      text-align: left;
+      cursor: pointer;
+      margin-bottom: 14px;
+    }
+    .qr-card {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      background: #fff5f7;
+      padding: 16px 16px 12px;
+      border-radius: 18px;
+      border: 2px solid #ffb3c1;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      margin-bottom: 14px;
+    }
+    .qr-caption {
+      margin-top: 10px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 14px;
+      color: #d64565;
+      max-width: 190px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .action-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Modal QR khi đang mở thiệp */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 7, 12, 0.8);
+      backdrop-filter: blur(6px);
+      justify-content: center;
+      align-items: center;
+      z-index: 50;
+      padding: 20px;
+    }
+    .modal-box {
+      background: #1d1626;
+      border: 1px solid rgba(255, 143, 163, 0.25);
+      border-radius: 22px;
+      padding: 24px;
+      text-align: center;
+      max-width: 320px;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. Màn hình hiển thị thiệp -->
+  <div class="card" id="viewCard" style="display:none;">
+    <h1 id="cardTitle"></h1>
+    <div class="message"><span id="typedText"></span><span class="cursor"></span></div>
+    <button class="btn-primary" onclick="closeCard()">Đóng</button>
+  </div>
+
+  <button class="top-qr-btn" id="topQrBtn" style="display:none;" onclick="openQrModal()">Mã QR</button>
+  <button class="music-btn" id="musicBtn" style="display:none;" onclick="toggleMusic()">
+    <span id="musicIcon">🎵</span>
+    <span id="musicLabel">Play Music</span>
+  </button>
+  <audio id="bgAudio" loop crossorigin="anonymous"></audio>
+
+  <!-- 2. Màn hình tạo thiệp & QR Code -->
+  <div class="card creator" id="creatorBox" style="display:none;">
+    <h1>Tạo thiệp & Mã QR</h1>
+    
+    <label>Tiêu đề thiệp</label>
+    <input id="inTitle" placeholder="Ví dụ: Gửi người thương..." />
+    
+    <label>Lời nhắn gửi</label>
+    <textarea id="inMsg" rows="5" placeholder="Nhập lời chúc hoặc tâm sự của bạn tại đây..."></textarea>
+    
+    <label>Link nhạc MP3 (bỏ trống sẽ dùng nhạc hộp nhạc có sẵn)</label>
+    <input id="inMusic" placeholder="https://.../nhac.mp3" />
+    
+    <button class="btn-primary" onclick="generateCard()">Tạo Link & QR Code</button>
+
+    <div class="result-area" id="resultArea">
+      <div class="link-box" id="resultLink" onclick="copyCurrentLink()"></div>
+      <div class="qr-card">
+        <div id="qrcodeContainer"></div>
+        <div class="qr-caption" id="qrCaptionText">Quét để mở thiệp</div>
+      </div>
+      <div class="action-row">
+        <button class="btn-secondary" onclick="copyCurrentLink()">Sao chép link</button>
+        <button class="btn-secondary" onclick="downloadQrPng('qrcodeContainer', document.getElementById('inTitle').value)">Tải ảnh QR (.png)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal xem nhanh QR khi đang mở thiệp -->
+  <div class="modal-backdrop" id="qrModal" onclick="if(event.target===this) closeQrModal()">
+    <div class="modal-box">
+      <h3 style="color:#ff8fa3; font-family:'Fredoka',sans-serif; margin-bottom:14px;">Quét mã mở thiệp</h3>
+      <div class="qr-card">
+        <div id="modalQrContainer"></div>
+        <div class="qr-caption" id="modalQrCaption"></div>
+      </div>
+      <div class="action-row">
+        <button class="btn-secondary" onclick="downloadQrPng('modalQrContainer', currentCardTitle)">Tải ảnh QR</button>
+        <button class="btn-secondary" onclick="closeQrModal()">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Mã hóa & giải mã chuỗi tiếng Việt an toàn cho URL
+    function encodeData(obj) {
+      const json = JSON.stringify(obj);
+      const bytes = new TextEncoder().encode(json);
+      let bin = '';
+      bytes.forEach(b => bin += String.fromCharCode(b));
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodeData(str) {
+      str = str.replace(/-/g, '+').replace(/_/g, '/');
+      while (str.length % 4) str += '=';
+      const bin = atob(str);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+
+    // Bộ tạo giai điệu hộp nhạc nhẹ nhàng bằng Web Audio API (không lo link nhạc ngoài bị chết)
+    let audioCtx = null;
+    let synthInterval = null;
+    function startMusicBox() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const notes = [523.25, 659.25, 783.99, 1046.50, 987.77, 783.99, 659.25, 587.33, 698.46, 880.00, 783.99, 659.25];
+      let step = 0;
+      const playNote = () => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(notes[step % notes.length], audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.08, audioCtx.currentTime + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1.1);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 1.15);
+        step++;
+      };
+      playNote();
+      synthInterval = setInterval(playNote, 620);
+    }
+
+    function stopMusicBox() {
+      if (synthInterval) {
+        clearInterval(synthInterval);
+        synthInterval = null;
+      }
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const dataParam = params.get('d');
+    const audioEl = document.getElementById('bgAudio');
+    let isPlaying = false;
+    let useCustomAudio = false;
+    let generatedUrl = '';
+    let currentCardTitle = 'Gửi lời nhắn';
+
+    if (dataParam) {
+      // CHẾ ĐỘ XEM THIỆP
+      try {
+        const data = decodeData(dataParam);
+        currentCardTitle = data.t || 'Chào bạn';
+        document.getElementById('viewCard').style.display = 'block';
+        document.getElementById('musicBtn').style.display = 'flex';
+        document.getElementById('topQrBtn').style.display = 'block';
+        document.getElementById('cardTitle').textContent = currentCardTitle;
+        document.title = currentCardTitle;
+
+        if (data.m) {
+          useCustomAudio = true;
+          audioEl.src = data.m;
+        }
+
+        // Hiệu ứng gõ từng chữ
+        const text = data.c || '';
+        let i = 0;
+        const target = document.getElementById('typedText');
+        const timer = setInterval(() => {
+          if (i < text.length) {
+            target.textContent += text.charAt(i);
+            i++;
+          } else {
+            clearInterval(timer);
+          }
+        }, 35);
+      } catch (e) {
+        alert('Đường link thiệp không hợp lệ hoặc bị thiếu ký tự!');
+      }
+    } else {
+      // CHẾ ĐỘ TẠO THIỆP
+      document.getElementById('creatorBox').style.display = 'block';
+    }
+
+    function toggleMusic() {
+      if (isPlaying) {
+        if (useCustomAudio) audioEl.pause();
+        else stopMusicBox();
+        document.getElementById('musicLabel').textContent = 'Play Music';
+        document.getElementById('musicIcon').textContent = '🎵';
+      } else {
+        if (useCustomAudio) {
+          audioEl.play().catch(() => {
+            useCustomAudio = false;
+            startMusicBox();
+          });
+        } else {
+          startMusicBox();
+        }
+        document.getElementById('musicLabel').textContent = 'Pause Music';
+        document.getElementById('musicIcon').textContent = '⏸️';
+      }
+      isPlaying = !isPlaying;
+    }
+
+    function closeCard() {
+      const card = document.getElementById('viewCard');
+      card.style.transform = 'scale(0.95)';
+      card.style.opacity = '0.25';
+    }
+
+    function renderQr(containerId, url) {
+      const box = document.getElementById(containerId);
+      box.innerHTML = '';
+      new QRCode(box, {
+        text: url,
+        width: 190,
+        height: 190,
+        colorDark: '#23132e',
+        colorLight: '#fff5f7',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+
+    function generateCard() {
+      const title = document.getElementById('inTitle').value.trim();
+      const content = document.getElementById('inMsg').value.trim();
+      const music = document.getElementById('inMusic').value.trim();
+
+      if (!title && !content) {
+        alert('Bạn hãy nhập tiêu đề hoặc lời nhắn trước nhé!');
+        return;
+      }
+
+      const code = encodeData({ t: title, c: content, m: music });
+      generatedUrl = `${window.location.origin}${window.location.pathname}?d=${code}`;
+
+      document.getElementById('resultArea').style.display = 'block';
+      document.getElementById('resultLink').innerHTML = `<strong>Link thiệp (bấm để sao chép):</strong><br>${generatedUrl}`;
+      document.getElementById('qrCaptionText').textContent = title || 'Quét để mở thiệp';
+
+      renderQr('qrcodeContainer', generatedUrl);
+    }
+
+    function copyCurrentLink() {
+      if (!generatedUrl) return;
+      navigator.clipboard.writeText(generatedUrl);
+      alert('Đã sao chép đường link thiệp!');
+    }
+
+    // Xuất ảnh QR đóng khung đẹp mắt (.png)
+    function downloadQrPng(containerId, titleText) {
+      const container = document.getElementById(containerId);
+      const qrCanvas = container.querySelector('canvas');
+      const qrImg = container.querySelector('img');
+      if (!qrCanvas && !qrImg) return;
+
+      const outCanvas = document.createElement('canvas');
+      const size = 320;
+      const padding = 32;
+      const footerH = 44;
+      outCanvas.width = size + padding * 2;
+      outCanvas.height = size + padding * 2 + footerH;
+
+      const ctx = outCanvas.getContext('2d');
+      // Nền thẻ pastel
+      ctx.fillStyle = '#fff5f7';
+      ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+
+      // Viền khung
+      ctx.strokeStyle = '#ff8fa3';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(10, 10, outCanvas.width - 20, outCanvas.height - 20);
+
+      // Vẽ QR
+      const source = qrCanvas || qrImg;
+      ctx.drawImage(source, padding, padding, size, size);
+
+      // Vẽ tiêu đề bên dưới
+      ctx.fillStyle = '#d64565';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.textAlign = 'center';
+      const label = (titleText || 'Quét để mở thiệp').slice(0, 28);
+      ctx.fillText(label, outCanvas.width / 2, size + padding + 28);
+
+      const link = document.createElement('a');
+      link.download = 'ma-qr-thiep.png';
+      link.href = outCanvas.toDataURL('image/png');
+      link.click();
+    }
+
+    function openQrModal() {
+      document.getElementById('qrModal').style.display = 'flex';
+      document.getElementById('modalQrCaption').textContent = currentCardTitle;
+      renderQr('modalQrContainer', window.location.href);
+    }
+
+    function closeQrModal() {
+      document.getElementById('qrModal').style.display = 'none';
+    }
+  </script>
+</body>
+</html>
