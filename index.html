@@ -36,7 +36,7 @@
       font-family: 'Fredoka', sans-serif;
       color: #ff8fa3;
       font-size: 28px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       letter-spacing: 0.3px;
     }
 
@@ -44,7 +44,65 @@
       font-size: 14px;
       color: #c8bdd4;
       margin-bottom: 18px;
-      line-height: 1.5;
+      line-height: 1.55;
+    }
+
+    .otp-row {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 14px 0 12px;
+    }
+
+    .otp-box {
+      width: 44px;
+      height: 52px;
+      text-align: center;
+      font-size: 21px;
+      font-weight: 700;
+      color: #fff;
+      background: #14101c;
+      border: 1.5px solid #483959;
+      border-radius: 13px;
+      outline: none;
+      font-family: inherit;
+      transition: border-color 0.15s, transform 0.15s, background 0.15s;
+    }
+    .otp-box:focus {
+      border-color: #ff8fa3;
+      background: #1d1528;
+      transform: translateY(-2px);
+    }
+
+    /* Màn hình chờ mở thư */
+    .letter-gate {
+      text-align: center;
+      padding: 10px 4px;
+    }
+    .envelope-badge {
+      width: 76px;
+      height: 76px;
+      margin: 0 auto 16px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, rgba(255, 117, 143, 0.22), rgba(255, 92, 124, 0.08));
+      border: 1px solid rgba(255, 143, 163, 0.38);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      box-shadow: 0 10px 26px rgba(255, 92, 124, 0.18);
+    }
+    .badge-ok {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #9ef0b8;
+      background: rgba(158, 240, 184, 0.12);
+      border: 1px solid rgba(158, 240, 184, 0.28);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
     }
 
     .message {
@@ -139,14 +197,14 @@
       z-index: 10;
     }
 
-    .creator label, .lock-box label {
+    .creator label {
       display: block;
       font-size: 13px;
       font-weight: 600;
       color: #cbbdd6;
       margin-bottom: 6px;
     }
-    .creator input, .creator textarea, .lock-box input {
+    .creator input, .creator textarea {
       width: 100%;
       margin-bottom: 14px;
       padding: 12px 14px;
@@ -158,15 +216,15 @@
       font-size: 14px;
       outline: none;
     }
-    .creator input:focus, .creator textarea:focus, .lock-box input:focus {
+    .creator input:focus, .creator textarea:focus {
       border-color: #ff8fa3;
     }
 
     .err-text {
       color: #ff6b8b;
       font-size: 13px;
-      margin-top: -6px;
-      margin-bottom: 10px;
+      text-align: center;
+      margin-top: 4px;
       min-height: 18px;
     }
 
@@ -250,17 +308,25 @@
 </head>
 <body>
 
-  <!-- 1A. Màn hình nhập mật khẩu mở thiệp -->
-  <div class="card lock-box" id="lockCard" style="display:none;">
+  <!-- Bước 1: Màn hình nhập mật khẩu -->
+  <div class="card" id="lockCard" style="display:none;">
     <h1>🔒 Nhập mật khẩu</h1>
-    <p class="sub-hint">Thiệp này đang được khóa mật mã riêng. Nhập đúng mật khẩu để mở lời nhắn nhé.</p>
-    <label>Mật khẩu</label>
-    <input type="password" id="inPass" placeholder="Nhập mật khẩu..." onkeydown="if(event.key==='Enter') unlockCard()" />
+    <p class="sub-hint" id="passLengthHint">Mật khẩu gồm ... ký tự. Nhập đủ các ô để mở khóa thư nhé.</p>
+    <div class="otp-row" id="otpRow"></div>
     <div class="err-text" id="passError"></div>
-    <button class="btn-primary" onclick="unlockCard()">Mở thiệp</button>
+    <button class="btn-primary" onclick="unlockCard()">Xác nhận mật khẩu</button>
   </div>
 
-  <!-- 1B. Màn hình hiển thị thiệp sau khi mở khóa -->
+  <!-- Bước 2: Màn hình chuyển sang mở thư sau khi nhập đúng MK -->
+  <div class="card letter-gate" id="openLetterCard" style="display:none;">
+    <div class="badge-ok">✓ Đã mở khóa thành công</div>
+    <div class="envelope-badge">💌</div>
+    <h1 id="gateTitle" style="text-align:center;">Có một bức thư dành cho bạn</h1>
+    <p class="sub-hint" style="text-align:center;">Bấm nút bên dưới để mở thư và đọc lời nhắn nhé.</p>
+    <button class="btn-primary" onclick="openLetterContent()">Mở thư</button>
+  </div>
+
+  <!-- Bước 3: Nội dung thư -->
   <div class="card" id="viewCard" style="display:none;">
     <h1 id="cardTitle"></h1>
     <div class="message"><span id="typedText"></span><span class="cursor"></span></div>
@@ -274,15 +340,15 @@
   </button>
   <audio id="bgAudio" loop crossorigin="anonymous"></audio>
 
-  <!-- 2. Màn hình tạo thiệp, đặt mật khẩu & QR Code -->
+  <!-- Giao diện tạo thiệp -->
   <div class="card creator" id="creatorBox" style="display:none;">
-    <h1>Tạo thiệp có mật khẩu</h1>
+    <h1>Tạo thiệp & Mã QR</h1>
 
     <label>Tiêu đề thiệp</label>
     <input id="inTitle" placeholder="Ví dụ: Gửi người thương..." />
 
-    <label>Mật khẩu để mở thiệp (để trống nếu không cần khóa)</label>
-    <input id="inSetPass" placeholder="Ví dụ: 1911 hoặc tên thân mật..." />
+    <label>Mật khẩu mở thư (ví dụ 4 số hoặc 6 số, bỏ trống nếu không khóa)</label>
+    <input id="inSetPass" maxlength="10" placeholder="Ví dụ: 1911 hoặc 2026..." />
 
     <label>Lời nhắn gửi</label>
     <textarea id="inMsg" rows="5" placeholder="Nhập lời chúc hoặc tâm sự của bạn tại đây..."></textarea>
@@ -338,7 +404,6 @@
       return JSON.parse(new TextDecoder().decode(bytes));
     }
 
-    // Nhạc hộp nhạc nhẹ nhàng tích hợp sẵn
     let audioCtx = null;
     let synthInterval = null;
     function startMusicBox() {
@@ -379,31 +444,91 @@
     let generatedUrl = '';
     let currentCardTitle = 'Gửi lời nhắn';
     let cardPayload = null;
+    let typingTimer = null;
 
-    function showCardContent(data) {
-      currentCardTitle = data.t || 'Chào bạn';
+    function buildOtpBoxes(length) {
+      const row = document.getElementById('otpRow');
+      const hint = document.getElementById('passLengthHint');
+      const isAllDigits = /^\d+$/.test(cardPayload.p);
+      hint.textContent = `Mật khẩu gồm ${length} ${isAllDigits ? 'chữ số' : 'ký tự'} (${length} ô). Nhập đủ để chuyển sang mở thư nhé.`;
+      row.innerHTML = '';
+
+      for (let i = 0; i < length; i++) {
+        const input = document.createElement('input');
+        input.type = isAllDigits ? 'tel' : 'text';
+        input.maxLength = 1;
+        input.className = 'otp-box';
+        input.autocomplete = 'off';
+
+        input.addEventListener('input', () => {
+          if (input.value && i < length - 1) {
+            row.children[i + 1].focus();
+          }
+          const currentVal = getEnteredOtp();
+          if (currentVal.length === length) {
+            unlockCard();
+          }
+        });
+
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace' && !input.value && i > 0) {
+            row.children[i - 1].focus();
+          } else if (e.key === 'Enter') {
+            unlockCard();
+          }
+        });
+
+        row.appendChild(input);
+      }
+
+      if (row.children[0]) row.children[0].focus();
+    }
+
+    function getEnteredOtp() {
+      const boxes = document.querySelectorAll('#otpRow .otp-box');
+      let val = '';
+      boxes.forEach(b => val += b.value);
+      return val;
+    }
+
+    function clearOtpBoxes() {
+      const boxes = document.querySelectorAll('#otpRow .otp-box');
+      boxes.forEach(b => b.value = '');
+      if (boxes[0]) boxes[0].focus();
+    }
+
+    function showLetterGate(data) {
+      currentCardTitle = data.t || 'Có một bức thư dành cho bạn';
       document.getElementById('lockCard').style.display = 'none';
+      document.getElementById('openLetterCard').style.display = 'block';
+      document.getElementById('gateTitle').textContent = currentCardTitle;
+      document.title = currentCardTitle;
+    }
+
+    function openLetterContent() {
+      const data = cardPayload;
+      document.getElementById('openLetterCard').style.display = 'none';
       document.getElementById('viewCard').style.display = 'block';
       document.getElementById('musicBtn').style.display = 'flex';
       document.getElementById('topQrBtn').style.display = 'block';
       document.getElementById('cardTitle').textContent = currentCardTitle;
-      document.title = currentCardTitle;
 
       if (data.m) {
         useCustomAudio = true;
         audioEl.src = data.m;
       }
 
+      if (typingTimer) clearInterval(typingTimer);
       const text = data.c || '';
       let i = 0;
       const target = document.getElementById('typedText');
       target.textContent = '';
-      const timer = setInterval(() => {
+      typingTimer = setInterval(() => {
         if (i < text.length) {
           target.textContent += text.charAt(i);
           i++;
         } else {
-          clearInterval(timer);
+          clearInterval(typingTimer);
         }
       }, 35);
     }
@@ -411,11 +536,11 @@
     if (dataParam) {
       try {
         cardPayload = decodeData(dataParam);
-        if (cardPayload.p) {
-          // Có đặt mật khẩu -> hiện màn hình khóa trước
+        if (cardPayload.p && cardPayload.p.length > 0) {
           document.getElementById('lockCard').style.display = 'block';
+          buildOtpBoxes(cardPayload.p.length);
         } else {
-          showCardContent(cardPayload);
+          showLetterGate(cardPayload);
         }
       } catch (e) {
         alert('Đường link thiệp không hợp lệ hoặc bị thiếu ký tự!');
@@ -425,18 +550,19 @@
     }
 
     function unlockCard() {
-      const entered = document.getElementById('inPass').value;
+      const entered = getEnteredOtp();
       const errEl = document.getElementById('passError');
       const lockBox = document.getElementById('lockCard');
 
       if (entered === cardPayload.p) {
         errEl.textContent = '';
-        showCardContent(cardPayload);
+        showLetterGate(cardPayload);
       } else {
         errEl.textContent = 'Mật khẩu chưa đúng, thử lại nhé!';
         lockBox.classList.remove('shake');
         void lockBox.offsetWidth;
         lockBox.classList.add('shake');
+        clearOtpBoxes();
       }
     }
 
@@ -482,7 +608,7 @@
 
     function generateCard() {
       const title = document.getElementById('inTitle').value.trim();
-      const pass = document.getElementById('inSetPass').value;
+      const pass = document.getElementById('inSetPass').value.trim();
       const content = document.getElementById('inMsg').value.trim();
       const music = document.getElementById('inMusic').value.trim();
 
@@ -496,7 +622,7 @@
 
       document.getElementById('resultArea').style.display = 'block';
       document.getElementById('resultLink').innerHTML = `<strong>Link thiệp (bấm để sao chép):</strong><br>${generatedUrl}`;
-      document.getElementById('qrCaptionText').textContent = pass ? `${title || 'Thiệp'} (🔒 có MK)` : (title || 'Quét để mở thiệp');
+      document.getElementById('qrCaptionText').textContent = pass ? `${title || 'Thiệp'} (🔒 ${pass.length} ô)` : (title || 'Quét để mở thiệp');
 
       renderQr('qrcodeContainer', generatedUrl);
     }
