@@ -75,7 +75,6 @@
       transform: translateY(-2px);
     }
 
-    /* Màn hình chờ mở thư */
     .letter-gate {
       text-align: center;
       padding: 10px 4px;
@@ -322,7 +321,7 @@
     <div class="badge-ok">✓ Đã mở khóa thành công</div>
     <div class="envelope-badge">💌</div>
     <h1 id="gateTitle" style="text-align:center;">Có một bức thư dành cho bạn</h1>
-    <p class="sub-hint" style="text-align:center;">Bấm nút bên dưới để mở thư và đọc lời nhắn nhé.</p>
+    <p class="sub-hint" style="text-align:center;">Bấm nút bên dưới để mở thư và nghe nhạc nhé.</p>
     <button class="btn-primary" onclick="openLetterContent()">Mở thư</button>
   </div>
 
@@ -411,6 +410,7 @@
       if (audioCtx.state === 'suspended') audioCtx.resume();
       const notes = [523.25, 659.25, 783.99, 1046.50, 987.77, 783.99, 659.25, 587.33, 698.46, 880.00, 783.99, 659.25];
       let step = 0;
+      stopMusicBox();
       const playNote = () => {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
@@ -445,6 +445,32 @@
     let currentCardTitle = 'Gửi lời nhắn';
     let cardPayload = null;
     let typingTimer = null;
+
+    function setMusicUiPlaying(playing) {
+      isPlaying = playing;
+      if (playing) {
+        document.getElementById('musicLabel').textContent = 'Pause Music';
+        document.getElementById('musicIcon').textContent = '⏸️';
+      } else {
+        document.getElementById('musicLabel').textContent = 'Play Music';
+        document.getElementById('musicIcon').textContent = '🎵';
+      }
+    }
+
+    function playCurrentMusic() {
+      if (useCustomAudio && audioEl.src) {
+        audioEl.play().then(() => {
+          setMusicUiPlaying(true);
+        }).catch(() => {
+          useCustomAudio = false;
+          startMusicBox();
+          setMusicUiPlaying(true);
+        });
+      } else {
+        startMusicBox();
+        setMusicUiPlaying(true);
+      }
+    }
 
     function buildOtpBoxes(length) {
       const row = document.getElementById('otpRow');
@@ -503,6 +529,13 @@
       document.getElementById('openLetterCard').style.display = 'block';
       document.getElementById('gateTitle').textContent = currentCardTitle;
       document.title = currentCardTitle;
+
+      if (data.m) {
+        useCustomAudio = true;
+        audioEl.src = data.m;
+      } else {
+        useCustomAudio = false;
+      }
     }
 
     function openLetterContent() {
@@ -513,10 +546,8 @@
       document.getElementById('topQrBtn').style.display = 'block';
       document.getElementById('cardTitle').textContent = currentCardTitle;
 
-      if (data.m) {
-        useCustomAudio = true;
-        audioEl.src = data.m;
-      }
+      // Tự phát nhạc ngay khi bấm Mở thư (vì đây là thao tác chạm/click của người dùng nên trình duyệt cho phép phát tiếng)
+      playCurrentMusic();
 
       if (typingTimer) clearInterval(typingTimer);
       const text = data.c || '';
@@ -570,21 +601,10 @@
       if (isPlaying) {
         if (useCustomAudio) audioEl.pause();
         else stopMusicBox();
-        document.getElementById('musicLabel').textContent = 'Play Music';
-        document.getElementById('musicIcon').textContent = '🎵';
+        setMusicUiPlaying(false);
       } else {
-        if (useCustomAudio) {
-          audioEl.play().catch(() => {
-            useCustomAudio = false;
-            startMusicBox();
-          });
-        } else {
-          startMusicBox();
-        }
-        document.getElementById('musicLabel').textContent = 'Pause Music';
-        document.getElementById('musicIcon').textContent = '⏸️';
+        playCurrentMusic();
       }
-      isPlaying = !isPlaying;
     }
 
     function closeCard() {
